@@ -38,7 +38,7 @@ function App(){
   </aside><main><header><span>Тренировка <ChevronRight size={13}/> {mode==='review'?'Разбор партии':'Свободная доска'}</span><span className="badge">{mode==='review'?'Stockfish + тренер':'Демо-подсказки'}</span></header>
     <section className="heading"><div><div className="eyebrow">СМОТРИТЕ ГЛУБЖЕ. ИГРАЙТЕ СИЛЬНЕЕ.</div><h1>За каждым ходом — <em>идея.</em></h1><p>Исследуйте доску и находите свой следующий шаг.</p></div><span className="chapter">01 / АНАЛИЗ</span></section>
     <div className="mode-tabs" aria-label="Режим работы"><button className={mode==='review'?'active':''} aria-pressed={mode==='review'} onClick={()=>setMode('review')}>Разбор PGN</button><button className={mode==='practice'?'active':''} aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}>Свободная доска</button></div>
-    <div hidden={mode!=='review'}><GameReview/></div>
+    <div hidden={mode!=='review'}><GameReview visible={mode==='review'}/></div>
     <div className="workspace" hidden={mode!=='practice'}><section className="board-panel" aria-label="Шахматная доска">
       <div className="player"><b>♚</b><div>{flipped?'Белые фигуры':'Чёрные фигуры'}<small>Игра на одной доске</small></div><span>{status}</span></div>
       <div className="board">{ranks.flatMap((rank,ri)=>[...files].map((file,fi)=>{const square=`${file}${rank}` as Square,piece=game.get(square);return <button key={square} aria-label={`${square}${piece?` ${piece.color==='w'?'белые':'чёрные'} ${piece.type}`:''}`} aria-pressed={selected===square} onClick={()=>click(square)} className={`square ${(file.charCodeAt(0)-97+rank)%2===0?'light':'dark'} ${selected===square?'selected':''} ${last?.from===square||last?.to===square?'last':''}`}>
@@ -54,3 +54,4 @@ function App(){
   </main></div>
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>)
+
