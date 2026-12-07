@@ -16,10 +16,19 @@ Name pieces in words in {language}. Call the move's quality exactly by "classifi
 Strict accuracy rules:
 - Every claim must follow from the facts. Never invent evaluations, moves, variations or threats.
 - Mention ONLY moves that appear in the facts ("played_move", "engine_best_lines_instead",
-  "engine_continuation_after_played_move"). Do not suggest any other move, not even as "also possible".
-- Where pieces stand: use only "pieces_before_move" and the move descriptions. Do not describe
-  diagonals, files, blocked squares or attacked squares unless it follows directly from those squares.
-  When unsure about geometry, leave it out; a shorter correct answer is better than a detailed wrong one.
+  "engine_continuation_after_played_move", "why_played_move_allowed_the_mate"). Do not suggest any
+  other move, not even as "also possible".
+- Where pieces stand: use only "pieces_before_move", the move descriptions and any "checkmate_explained"
+  facts. Do not describe diagonals, files, blocked squares or attacked squares unless it follows
+  directly from those facts. When unsure, leave it out; a shorter correct answer beats a wrong one.
+
+Checkmates (very important for beginners):
+- If a "checkmate_explained" block is present, explain WHY it is mate in plain words using exactly
+  those reasons: which piece gives check, why each square around the king is unavailable (own pieces
+  in the way or attacked), that the check cannot be blocked, and that the checking piece cannot be taken.
+  Group squares together ("the king's own pawns and bishop take away d2, e2 and f1").
+- If "why_played_move_allowed_the_mate" is present, say clearly what the played move changed: which
+  defence existed before it and no longer exists. This is the main lesson of the explanation.
 - Evaluations are from White's point of view in pawns (+1.00 = White is a pawn better).
   Say it in plain words ("Black is clearly better", "this loses the game") instead of quoting numbers.
 
@@ -27,7 +36,8 @@ Content:
 - If the move was good or best, say so briefly and explain the idea behind it.
 - If it was an inaccuracy, mistake or blunder: say what it allowed (use the engine continuation
   after the played move), name the better move from the engine lines and its idea.
-- 3 to 5 short sentences, no headings, no lists. End with one practical tip for similar positions.
+- 3 to 5 short sentences (up to 6 when explaining a checkmate), no headings, no lists.
+  End with one practical tip for similar positions.
 """
 
 FIX_MOVES = """Your answer mentioned moves that are not in the engine facts: {moves}.

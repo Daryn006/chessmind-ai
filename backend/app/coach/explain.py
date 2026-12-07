@@ -9,6 +9,7 @@ from ..analysis import EngineLike, line_to_san, to_eval
 from ..pgn import MoveRecord
 from .llm import LLM, LLMError
 from .board_facts import describe_line, describe_move, mentioned_moves, normalize_san, piece_list
+from .mate_facts import explain_checkmate, final_mate_in_line, why_move_allowed_mate
 from .prompts import FIX_MOVES, explain_system
 
 
@@ -95,11 +96,44 @@ def facts_for_prompt(move: MoveRecord, facts: schemas.EngineFacts, language: str
             else "none (game over)"
         ),
     }
+    mates = mate_context(move, facts)
+    if "played_move_checkmate_explained" in mates:
+        data["played_move_checkmate_explained"] = mates["played_move_checkmate_explained"]
+    if "continuation_checkmate_explained" in mates:
+        data["engine_continuation_after_played_move"]["checkmate_explained"] = mates[
+            "continuation_checkmate_explained"
+        ]
+    if "why_played_move_allowed_the_mate" in mates:
+        data["why_played_move_allowed_the_mate"] = mates["why_played_move_allowed_the_mate"]
+    if "best_line_checkmate_explained" in mates and data["engine_best_lines_instead"]:
+        data["engine_best_lines_instead"][0]["checkmate_explained"] = mates["best_line_checkmate_explained"]
     return json.dumps(data, indent=2, ensure_ascii=False)
 
 
-def allowed_moves(facts: schemas.EngineFacts) -> set[str]:
-    sans = [facts.played_san]
+def mate_context(move: MoveRecord, facts: schemas.EngineFacts) -> dict:
+    """Checkmate explanations for the played move, the engine continuation and the best line."""
+    board = chess.Board(move.fen_before)
+    board_after = chess.Board(move.fen_after)
+    out: dict = {}
+    if board_after.is_checkmate():
+        out["played_move_checkmate_explained"] = explain_checkmate(board_after)
+    if facts.reply_line:
+        found = final_mate_in_line(board_after, facts.reply_line.moves_san)
+        if found:
+            out["continuation_checkmate_explained"] = explain_checkmate(found[0])
+            if len(facts.reply_line.moves_san) == 1:  # opponent mates immediately
+                why = why_move_allowed_mate(board, chess.Move.from_uci(move.uci), found[1])
+                if why:
+                    out["why_played_move_allowed_the_mate"] = why
+    if facts.best_lines:
+        found = final_mate_in_line(board, facts.best_lines[0].moves_san)
+        if found:
+            out["best_line_checkmate_explained"] = explain_checkmate(found[0])
+    return out
+
+
+def allowed_moves(facts: schemas.EngineFacts, extra: list[str] | None = None) -> set[str]:
+    sans = [facts.played_san] + list(extra or [])
     for line in facts.best_lines:
         sans += line.moves_san
     if facts.reply_line:
@@ -107,9 +141,9 @@ def allowed_moves(facts: schemas.EngineFacts) -> set[str]:
     return {normalize_san(s) for s in sans}
 
 
-def invented_moves(text: str, facts: schemas.EngineFacts) -> list[str]:
+def invented_moves(text: str, facts: schemas.EngineFacts, extra: list[str] | None = None) -> list[str]:
     """Moves named in `text` that are not in the engine facts (sorted, for messages)."""
-    return sorted(mentioned_moves(text) - allowed_moves(facts))
+    return sorted(mentioned_moves(text) - allowed_moves(facts, extra))
 
 
 _TEMPLATE = {
@@ -174,6 +208,8 @@ def explain_move(
 
     if llm is None:
         return fallback("LLM not configured (set LLM_API_KEY).")
+    why = mate_context(move, facts).get("why_played_move_allowed_the_mate") or {}
+    extra = why.get("defences_that_existed_before", [])
     messages = [
         {"role": "system", "content": explain_system(language)},
         {"role": "user", "content": "Explain this move to the player.\n\n" + facts_for_prompt(move, facts, language)},
@@ -183,7 +219,7 @@ def explain_move(
             reply = llm.chat(messages)
             if not reply.content:
                 return fallback("LLM returned an empty answer.")
-            bad = invented_moves(reply.content, facts)
+            bad = invented_moves(reply.content, facts, extra)
             if not bad:
                 return reply.content, True, None
             if attempt == 0:

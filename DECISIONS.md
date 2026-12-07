@@ -55,7 +55,7 @@ of alternatives also removed it when it was the engine's best move. Keep it in
 that case, so `/explain` agrees with `/analyze`, including on a mating move.
 The frontend also handles nullable `reply_line` and best-move fields from schemas.py.
 
-## D8 — Grounded, Russian coach explanations (2026-11-15)
+## D9 — Grounded, Russian coach explanations (2026-11-15)
 First real run with Groq showed the explanation in English while the UI is Russian, plus geometry
 errors (e.g. "g4 opens the a8–h1 diagonal", "the f-pawn is still on f2" after 1.f3).
 Changes:
@@ -70,3 +70,20 @@ Changes:
 **Result:** on 4 test moves all answers were Russian with correct squares; no rewrite was needed.
 Remaining weakness: occasional awkward wording and unverifiable strategic claims → measured in the
 AI evaluation, not solved by rules.
+
+## D10 — Explain *why* a checkmate works (2026-12-07)
+Browser check of PR #1: for 2.g4 the coach said "Black mates with Qh4#" but not why. D9's rule
+("leave out geometry you cannot derive") made the model too cautious, because the facts did not
+contain the mechanism of the mate.
+Fix (`app/coach/mate_facts.py`, computed with python-chess):
+- For any checkmate in the played move, the engine continuation or the best line: mated king,
+  checking piece, every neighbouring square with the reason it is unavailable (own piece / attacked,
+  computed with the king lifted off so squares behind it on the line count), block squares, capture.
+- When the opponent mates immediately: replay the position before the played move with a null move
+  and the same mating move. If that is not mate, the defences that existed then (2.g4: "White could
+  answer g3") are exactly what the played move gave up. If it is mate anyway, the threat already existed.
+- These defence moves are added to the allowed-moves check so the coach may name them.
+**Result (real LLM):** "...d1 is taken by your queen, f1 by your bishop, d2 and e2 by your pawns, f2 is
+attacked by the queen; the check cannot be blocked on f2 or g3 and the queen cannot be taken. Before
+g4 you had the defence g3..." The explanation is now correct and teaches the actual lesson.
+

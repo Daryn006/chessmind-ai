@@ -158,3 +158,18 @@ def test_russian_template():
     assert text.startswith("Nf6: грубая ошибка (допускает форсированный мат).")
     assert "у белых мат в 1" in text
     assert "Лучший ход по движку: g6." in text
+
+
+def test_g4_prompt_explains_why_qh4_is_mate():
+    from app.analysis import analyse_game
+    from app.coach.explain import allowed_moves, build_facts, facts_for_prompt
+
+    g = parse_pgn("1. f3 e5 2. g4 Qh4#")
+    eng = FakeEngine(best={g.moves[2].fen_after: "d8h4"})
+    analysis = analyse_game(g, eng, 0.01)
+    facts = build_facts(g.moves[2], analysis[2], eng, 0.01)
+    prompt = facts_for_prompt(g.moves[2], facts, "ru")
+    assert '"checkmate_explained"' in prompt
+    assert "f2: attacked by black queen h4" in prompt
+    assert "without g4, Qh4# would not be mate: white could answer g3" in prompt
+    assert "Kf2" in allowed_moves(facts, ["Kf2"])
