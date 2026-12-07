@@ -1,46 +1,57 @@
-# Project plan
+# PLAN — ChessMind AI
 
-Status snapshot: November 15, 2026. Working application: `integration`, checkpoint `9a7dfce`.
+Status: **2026-12-07, release `v1.0`** (`integration` merged into `main`).
+Checkpoint was Nov 16, 2026; planned code freeze was Dec 6, 2026; defense Dec 7–19.
 
-## Completed
+Principle: a working end-to-end MVP beats unfinished advanced features.
 
-- [x] React/TypeScript application shell and responsive styles.
-- [x] Practice board with legal moves, undo, rotation, reset, and FEN copying.
-- [x] PGN upload to FastAPI and per-move navigation.
-- [x] Stockfish evaluation, move classification, and critical moments.
-- [x] Explanation panel with engine facts and template fallback.
-- [x] HTTP-client loading and error states.
-- [x] Nullable response handling, including no continuation after checkmate.
-- [x] Consistency fix for best played moves in explanations.
-- [x] Real local HTTP integration check through the Vite proxy.
-- [x] Backend suite: 42 tests passing with Stockfish configured.
-- [x] Frontend production build and HTTP-client checks.
-- [x] Combined application published in a separate `integration` branch.
+## Architecture
 
-## Remaining
+```
+React (Vite, :5173)  ──JSON/REST──▶  FastAPI (:8000)
+                                       ├─ pgn.py        python-chess: parse PGN, FENs per move
+                                       ├─ engine.py     one long-lived Stockfish process
+                                       ├─ analysis.py   eval every position, cp loss, classification
+                                       └─ coach/
+                                            ├─ explain.py     engine facts -> LLM explanation (+ fallback)
+                                            ├─ board_facts.py piece lists, move descriptions, move check
+                                            ├─ mate_facts.py  why a mate works / what the move gave up
+                                            ├─ prompts.py
+                                            └─ llm.py         only module that talks to the LLM provider
+```
+Games are kept in memory (no database). Contract: [backend/API.md](backend/API.md).
+More detail: [ARCHITECTURE.md](ARCHITECTURE.md) (Nov 15 snapshot).
 
-- [ ] Verify a real LLM key and model with successful provider responses.
-- [ ] Review explanation accuracy and usefulness on more games.
-- [ ] Implement `/api/ask` and a position-question interface.
-- [ ] Implement tool-using and baseline modes for comparison.
-- [ ] Prepare an AI evaluation dataset and evaluation script.
-- [ ] Perform systematic browser and accessibility checks.
-- [ ] Decide whether to promote application code into `main`.
-- [ ] Complete final reflection, presentation rehearsal, and backup video.
+## Status at v1.0
 
-## Milestones from the team plan
+### Done
+- [x] PGN upload and parsing — `POST /api/games`
+- [x] Stockfish review of every move, classification, critical moments — `POST /api/games/{id}/analyze`
+      (benchmarked: 0.1 s/position, ~9 s for a 44-move game)
+- [x] Coach explanation of a move grounded in engine facts, with template fallback — `POST /api/explain`
+- [x] Verified with a real LLM (Groq, `openai/gpt-oss-120b`); answers in Russian (`COACH_LANGUAGE`)
+- [x] Anti-hallucination: exact board facts, check for invented moves with one rewrite, mate explanations
+- [x] React frontend: board, move navigation, PGN upload, review panel, explanation panel, practice board
+- [x] Voice: explanations read aloud with the browser Web Speech API, stops on move change (PR #1)
+- [x] Offline demo of the review screen (PR #1)
+- [x] Backend tests: 60 passing (fake engine + fake LLM, plus real-Stockfish smoke tests); frontend build passes
+- [x] README, PLAN, CLAUDE.md, DECISIONS (D1–D12), API docs, 3 agent logs
 
-| Period | Planned outcome |
-| --- | --- |
-| November 16 | Working local checkpoint and team integration |
-| November 17–23 | Position questions, tools, baseline mode, and related tests |
-| November 24–30 | Evaluation dataset, comparison script, and prompt review |
-| December 1–6 | Final documentation, rehearsal, and release preparation |
-| December 6 | Planned code freeze and `v1.0` tag |
-| December 7–19 | Planned defense window |
+### Not done in v1.0
+- [ ] `/api/ask`: questions about a position with a tool-using coach
+- [ ] `mode=baseline` and the tools-vs-baseline comparison
+- [ ] AI evaluation: dataset + `eval/run_eval.py` + results
+- [ ] Final REFLECTION.md in the team's own words (current file is Daryn's Nov 15 checkpoint reflection)
+- [ ] Voice input (speech-to-text)
+- [ ] Systematic browser/accessibility checks; backup demo video
 
-These dates come from the team's existing plan; they are targets, not completed deliverables. The `v1.0` release has not been created at this checkpoint.
+## Original milestones (for reference)
 
-## Scope boundaries
+| Period | Planned | Outcome |
+|---|---|---|
+| Nov 16 | Working end-to-end checkpoint | Done (backend + frontend integrated) |
+| Nov 17–23 | `/api/ask`, tools, baseline mode | Not done |
+| Nov 24–30 | Evaluation dataset and script | Not done |
+| Dec 1–6 | Final docs, rehearsal, `v1.0` | Docs partly done; `v1.0` tagged Dec 7 |
 
-The current goal is a local, working chess-review MVP. Database storage, authentication, public deployment, queues, and streaming are outside the checkpoint scope. Voice input and additional interactive coaching are optional extensions.
+Scope boundaries: no database, authentication, deployment, queues or streaming.

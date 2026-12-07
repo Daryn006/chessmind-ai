@@ -1,74 +1,122 @@
-# ChessMind AI
+# ChessMind AI — Chess Coach
 
-A university project that helps chess learners understand their mistakes. Upload a PGN game, review Stockfish evaluations, and request an explanation of a selected move.
+Beginners can see *which* moves were mistakes but not *why*. ChessMind AI analyses an uploaded
+PGN game with Stockfish, finds the critical mistakes, and uses an LLM coach to explain them in
+plain language, grounded in the engine's actual analysis (the LLM never invents evaluations).
+Explanations can be read aloud in the browser.
 
-**Working application:** [integration branch](https://github.com/sayatnugumarov/chessmind-ai/tree/integration).
-**This branch (`main`) contains the project documentation.** Switch to `integration` before following installation or test commands. The application has not been merged into `main`.
-
-## Current checkpoint
-
-As of November 15, 2026:
-
-- React/TypeScript frontend and FastAPI backend are connected.
-- PGN upload, move navigation, Stockfish review, critical moments, and template explanations have been checked together.
-- All 42 backend tests passed locally, including real Stockfish tests.
-- The frontend production build and HTTP-client checks passed.
-- Real-provider LLM responses have not yet been verified in the integration environment.
-- Position chat, voice input, and the AI evaluation dataset are future work.
-
-The interface currently uses Russian labels. This documentation is in English.
+University final project (2 students). Release: **`v1.0`** on `main`. Status: [PLAN.md](PLAN.md).
 
 ## What the application does
 
 1. Accepts a single PGN game.
 2. Displays the position after each selected move.
-3. Uses Stockfish to evaluate moves and classify mistakes.
-4. Shows the engine's best move and critical moments.
-5. Requests a coach explanation grounded in engine facts. If the LLM is unavailable, the server returns a factual template.
+3. Uses Stockfish to evaluate moves and classify mistakes (inaccuracy / mistake / blunder).
+4. Shows the engine's best move and the critical moments.
+5. Explains a selected move with an LLM coach (in Russian by default), grounded in engine and
+   python-chess facts. If the LLM is unavailable, the server returns a factual template.
+6. Reads the explanation aloud (browser speech synthesis).
 
-A separate practice board supports legal moves, undo, board rotation, and FEN copying. Its local hints are demonstrations, not engine analysis.
-
-## Branches
-
-| Branch | Purpose |
-| --- | --- |
-| `main` | English project documentation |
-| `frontend` | Frontend development |
-| `backend` | Backend development |
-| `integration` | Combined application used for local testing and demonstrations |
-
-The integration checkpoint is commit `9a7dfce`. Changes made during integration, including the explanation consistency fix, are in `integration`; the separate development branches were preserved.
-
-## Start here
-
-```powershell
-git clone --branch integration https://github.com/sayatnugumarov/chessmind-ai.git
-cd chessmind-ai
-```
-
-Follow [SETUP.md](SETUP.md) to install dependencies, configure Stockfish, and start both servers. A checkout of `integration` has its own README; this documentation set can also be read on GitHub in `main`.
-
-## Documentation
-
-| Document | Contents |
-| --- | --- |
-| [SETUP.md](SETUP.md) | Windows installation, configuration, and troubleshooting |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, data flow, and storage |
-| [API.md](API.md) | Implemented requests, response fields, and error handling |
-| [TESTING.md](TESTING.md) | Automated checks and known verification limits |
-| [DEMO.md](DEMO.md) | A repeatable demonstration walkthrough |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Team ownership and branch workflow |
-| [PLAN.md](PLAN.md) | Completed work and remaining milestones |
-| [DECISIONS.md](DECISIONS.md) | Technical choices and trade-offs |
-| [REFLECTION.md](REFLECTION.md) | Checkpoint observations and remaining evidence |
+A separate practice board supports legal moves, undo, board rotation and FEN copying. Its local hints
+are demonstrations, not engine analysis. The interface is in Russian; documentation is in English.
 
 ## Team
 
 | Member | Primary responsibility |
 | --- | --- |
-| Daryn | Frontend, board UI, PGN workflow, and planned evaluation contributions |
-| Sayat | Backend, chess logic, Stockfish integration, and AI coach |
+| Sayat | Backend: FastAPI, chess logic, Stockfish integration, AI coach, backend tests |
+| Daryn | Frontend: React board UI, PGN workflow, voice, integration, evaluation contributions |
 
-## Technology
+Technology: React, TypeScript, Vite, chess.js, FastAPI, python-chess, Stockfish, an OpenAI-compatible
+LLM API (Groq by default). Runs locally; no database or public deployment.
 
-React, TypeScript, Vite, chess.js, FastAPI, python-chess, Stockfish, and an optional OpenAI-compatible LLM provider. There is no database or deployed public service at this checkpoint.
+## Backend setup (Windows, PowerShell)
+
+Requirements: Python 3.12, Stockfish, a free LLM API key (Groq recommended).
+
+1. **Stockfish** — download the Windows build from https://stockfishchess.org/download/
+   (or the GitHub release `stockfish-windows-x86-64-*.zip`), unzip anywhere, e.g. `C:\tools\stockfish\`.
+2. **Python environment**
+   ```powershell
+   cd backend
+   python -m venv .venv
+   .venv\Scripts\python -m pip install -r requirements.txt
+   ```
+3. **Configuration** — copy `backend/.env.example` to `backend/.env` and set:
+   - `STOCKFISH_PATH` — full path to the Stockfish `.exe`
+   - `LLM_API_KEY` — key from https://console.groq.com (free). To use Gemini or OpenAI instead,
+     change `LLM_BASE_URL` and `LLM_MODEL` (examples in `.env.example`).
+   - `COACH_LANGUAGE` — `ru` (default) or `en`, the language of coach explanations.
+
+   `.env` is git-ignored. **Never commit API keys.**
+4. **Run**
+   ```powershell
+   .venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+   ```
+   Open http://localhost:8000/docs to try the endpoints.
+
+Without an LLM key the app still works: explanations fall back to an engine-facts template.
+
+## Tests
+
+```powershell
+cd backend
+.venv\Scripts\python -m pytest -q
+```
+Tests use a fake engine and a fake LLM, so they need no API key. Tests in
+`tests/test_engine_real.py` run against real Stockfish and are skipped if `STOCKFISH_PATH` is unset.
+
+Engine speed check on your machine: `.venv\Scripts\python scripts\bench_engine.py`.
+
+## Frontend setup
+
+Run `npm.cmd install` and `npm.cmd run dev` from the repository root. Open http://localhost:5173. Vite proxies /api to localhost:8000. See the detailed frontend instructions below.
+
+
+## Быстрый запуск обеих частей из корня проекта
+
+Первый терминал:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+Второй терминал:
+
+```powershell
+npm.cmd run dev
+```
+
+Откройте http://localhost:5173. Документация API: http://localhost:8000/docs.
+В третьем терминале можно проверить настоящую интеграцию:
+
+```powershell
+node --experimental-strip-types scripts/check-integration.mjs
+```
+
+Эта проверка загружает короткую партию, запускает настоящий Stockfish, получает объяснения и проверяет ошибку неправильного PGN. Если ключ ИИ не настроен, используется шаблонное объяснение.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [PLAN.md](PLAN.md) | Status at v1.0 and what is not done |
+| [DECISIONS.md](DECISIONS.md) | Technical choices and trade-offs (D1–D12) |
+| [backend/API.md](backend/API.md) | API contract maintained with the backend |
+| [CLAUDE.md](CLAUDE.md) | Instructions for coding agents (also used as AGENTS.md) |
+| [agent-logs/](agent-logs/) | Key agent sessions |
+| [SETUP.md](SETUP.md) | Windows installation and troubleshooting (Nov 15 snapshot) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Components and data flow (Nov 15 snapshot) |
+| [API.md](API.md) | API overview written by the frontend team (Nov 15 snapshot) |
+| [TESTING.md](TESTING.md) | Automated checks and verification limits (Nov 15 snapshot) |
+| [DEMO.md](DEMO.md) | Repeatable demonstration walkthrough |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Team ownership and branch workflow |
+| [REFLECTION.md](REFLECTION.md) | Checkpoint reflection (final team reflection still to be written) |
+
+## Branches
+
+| Branch | Purpose |
+| --- | --- |
+| `main` | Release (`v1.0`) |
+| `integration` | Combined application used for testing; merged into `main` for the release |
+| `backend` / `frontend` | Each member's development history |
