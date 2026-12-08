@@ -1,3 +1,4 @@
+import type { ReviewVariation } from './ReviewBoard'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Mic, MicOff } from 'lucide-react'
 import { api, formatEvaluation, type Explanation, type Game, type Review } from './api'
@@ -21,12 +22,14 @@ type Props = {
   review: Review | null
   explanation: Explanation | null
   onSelect: (ply: number) => void
+  onVariation: (variation: ReviewVariation) => void
   disabled: boolean
 }
 
-export function VoiceCoach({ game, ply, review, explanation, onSelect, disabled }: Props) {
+export function VoiceCoach({ game, ply, review, explanation, onSelect, onVariation, disabled }: Props) {
   const [input, setInput] = useState('')
   const [answer, setAnswer] = useState('')
+  const [variation, setVariation] = useState<ReviewVariation | null>(null)
   const [pending, setPending] = useState(false)
   const [listening, setListening] = useState(false)
   const [micError, setMicError] = useState('')
@@ -68,13 +71,16 @@ export function VoiceCoach({ game, ply, review, explanation, onSelect, disabled 
     if (!input.trim() || disabled || pending || listening) return
     const request = ++generation.current
     setAnswer('')
+    setVariation(null)
     setPending(true)
     try {
       const action = coachAction(input, game, ply, review)
       if (action.kind === 'navigate') { onSelect(action.ply); return }
       if (action.kind === 'answer') { setAnswer(action.text); return }
       if (action.kind === 'variation') {
+        const alternative = { fen: action.fen, moves: [action.san], label: 'Альтернативный ход' }
         if (game === demoGame) {
+          setVariation(alternative)
           setAnswer('Ход ' + action.san + ' легален. Чтобы получить оценку Stockfish, загрузите PGN на сервер и задайте вопрос ещё раз.')
           return
         }
@@ -82,7 +88,9 @@ export function VoiceCoach({ game, ply, review, explanation, onSelect, disabled 
         if (request !== generation.current) return
         const result = await api.explain(scenario.game_id, 1)
         if (request !== generation.current) return
-        const line = result.facts.reply_line?.moves_san.join(' → ')
+        const reply = result.facts.reply_line?.moves_san ?? []
+        setVariation({ ...alternative, moves: [action.san, ...reply] })
+        const line = reply.join(' → ')
         setAnswer('Вариант ' + action.san + '. Оценка для белых: ' + formatEvaluation(result.facts.eval_after) + '. ' + result.explanation + (line ? ' Продолжение: ' + line + '.' : ''))
         return
       }
@@ -123,6 +131,7 @@ export function VoiceCoach({ game, ply, review, explanation, onSelect, disabled 
       <p>«Назад», «вперёд», «ход 2 чёрных», «где я потерял ферзя?», «следующая ошибка», «объясни ход», «лучший ход». Чтобы проверить позицию после выбранного хода, спросите «кто защищает e4?» или «кто атакует e4?».</p>
       <p>«Что если Nf3?» проверяет альтернативу из позиции перед выбранным ходом. Можно ввести координаты, например g1f3.</p>
     </details>
-    {answer && <div className="result"><p aria-live="polite">{answer}</p><Narration key={answer} text={answer}/></div>}
+    {answer && <div className="result"><p aria-live="polite">{answer}</p>{variation && <button type="button" className="secondary" onClick={() => onVariation(variation)}>Показать вариант на доске</button>}
+      <Narration key={answer} text={answer}/></div>}
   </section>
 }

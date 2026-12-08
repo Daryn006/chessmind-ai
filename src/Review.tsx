@@ -2,7 +2,7 @@ import { EvaluationTimeline } from './EvaluationTimeline'
 import { VoiceCoach } from './VoiceCoach'
 import { ImportGame } from './ImportGame'
 import { PositionCheck } from './PositionCheck'
-import { ReviewBoard } from './ReviewBoard'
+import { ReviewBoard, type ReviewVariation } from './ReviewBoard'
 import { Narration } from './Narration'
 import { demoGame, demoNotes } from './demo'
 import { useEffect, useRef, useState } from 'react'
@@ -16,6 +16,7 @@ export default function GameReview({ visible }: { visible: boolean }) {
   const [game, setGame] = useState<Game | null>(null)
   const [review, setReview] = useState<Review | null>(null)
   const [explanation, setExplanation] = useState<Explanation | null>(null)
+  const [hypothetical, setHypothetical] = useState<ReviewVariation | null>(null)
   const [ply, setPly] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [busy, setBusy] = useState<'upload' | 'analyze' | 'explain' | null>(null)
@@ -29,7 +30,7 @@ export default function GameReview({ visible }: { visible: boolean }) {
   }, [])
   function fail(e: unknown) {
     setError(e instanceof Error ? e.message : 'Не удалось выполнить запрос.')
-    if (e instanceof ApiError && e.status === 404) { setGame(null); setReview(null); setExplanation(null); setPly(0) }
+    if (e instanceof ApiError && e.status === 404) { setHypothetical(null); setGame(null); setReview(null); setExplanation(null); setPly(0) }
   }
   async function upload() {
     if (!pgn.trim()) { setError('Вставьте PGN партии.'); return }
@@ -40,7 +41,7 @@ export default function GameReview({ visible }: { visible: boolean }) {
       if (id !== generation.current) return
       new Chess(result.start_fen)
       result.moves.forEach(move => new Chess(move.fen_after))
-      setGame(result); setReview(null); setExplanation(null); setPly(0)
+      setHypothetical(null); setGame(result); setReview(null); setExplanation(null); setPly(0)
     } catch (e) { if (id === generation.current) fail(e) }
     finally { if (id === generation.current) setBusy(null) }
   }
@@ -64,7 +65,7 @@ export default function GameReview({ visible }: { visible: boolean }) {
     if (!game || next < 0 || next > game.moves.length) return
     // Selection cancels a stale explanation, but keeps a game-wide analysis running.
     if (busy === 'explain') { generation.current++; setBusy(null) }
-    setPly(next); setExplanation(null); setError('')
+    setHypothetical(null); setPly(next); setExplanation(null); setError('')
   }
   const demo = game === demoGame
   const current = game?.moves.find(m => m.ply === ply)
@@ -72,10 +73,10 @@ export default function GameReview({ visible }: { visible: boolean }) {
   return <div className="review-layout">
     <ImportGame pgn={pgn} onPgnChange={setPgn} onUpload={upload} busy={busy} health={health}
       onDemo={() => {
-        setGame(demoGame); setReview(null); setExplanation(null); setPly(3); setError('')
+        setHypothetical(null); setGame(demoGame); setReview(null); setExplanation(null); setPly(3); setError('')
       }}/>
     {error && <p className="review-error" role="alert">{error}</p>}
-    <div className="workspace"><div className="review-position"><ReviewBoard game={game} move={current} ply={ply} explanation={explanation} disabled={busy === 'upload'} flipped={flipped} onFlip={() => setFlipped(!flipped)} onSelect={select}/>
+    <div className="workspace"><div className="review-position"><ReviewBoard game={game} move={current} ply={ply} explanation={explanation} hypothetical={hypothetical} disabled={busy === 'upload'} flipped={flipped} onFlip={() => setFlipped(!flipped)} onSelect={select}/>
       {game && review && <EvaluationTimeline game={game} review={review} ply={ply} disabled={busy === 'upload'} onSelect={select}/>}
     </div><aside className="right-panel"><section className="analysis-card"><div className="card-top"><span><Sparkles size={21}/></span><small>РАЗБОР ПАРТИИ</small></div><h2>Найдите важный момент.</h2><p className="description">Stockfish оценит ходы, а тренер объяснит выбранный ход.</p>{!demo && <button className="analyze review-analyze" disabled={!game?.moves.length || !!busy} onClick={analyze}>{busy==='analyze' && <LoaderCircle className="spin" size={18}/>} {busy==='analyze'?'Анализируем партию…':'Анализировать партию'}</button>}
       {busy==='analyze'&&<p className="hint" role="status">Обычно 5–10 секунд; длинная партия потребует больше времени.</p>}
@@ -85,7 +86,7 @@ export default function GameReview({ visible }: { visible: boolean }) {
       {ply===0&&<p className="hint">Выберите ход, чтобы получить объяснение.</p>}
       {demo && ply > 0 && <div className="result"><div className="result-label">ДЕМОНСТРАЦИОННЫЙ РАЗБОР</div><p>{demoNotes[ply]}</p>{visible && <Narration key={ply} text={demoNotes[ply]}/>}</div>}
       {explanation&&<div className="result" aria-live="polite"><div className="result-label">{explanation.llm_used?'ОБЪЯСНЕНИЕ ИИ':'ОБЪЯСНЕНИЕ ПО ДАННЫМ ДВИЖКА'}</div><p className="coach-text">{explanation.explanation}</p>{visible && <Narration key={explanation.ply} text={explanation.explanation}/>}{!explanation.llm_used&&<p className="fallback-note">ИИ недоступен. Показано шаблонное объяснение.{explanation.error && ` Причина: ${explanation.error}`}</p>}{explanation.facts.best_lines[0]&&<p><strong>Лучший вариант:</strong> {explanation.facts.best_lines[0].moves_san.join(' → ')}</p>}<p><strong>Продолжение после хода:</strong> {explanation.facts.reply_line?.moves_san.join(' → ') || 'Партия завершена'}</p></div>}
-    </section>{visible && game && <VoiceCoach key={`voice-${game.game_id}-${ply}`} game={game} ply={ply} review={review} explanation={explanation} onSelect={select} disabled={!!busy}/>}
+    </section>{visible && game && <VoiceCoach key={`voice-${game.game_id}-${ply}`} game={game} ply={ply} review={review} explanation={explanation} onSelect={select} onVariation={variation => { setHypothetical({ ...variation }); document.getElementById('review-board')?.scrollIntoView({ block: 'nearest' }) }} disabled={!!busy}/>}
     {current && <PositionCheck key={`check-${game?.game_id}-${ply}`} move={current}/>}<section className="history-card"><div className="section-title"><h3>История партии</h3><span>{game?.moves.length??0} полуходов</span></div>{game&&<button className={`start-position secondary ${ply===0?'active':''}`} onClick={()=>select(0)} disabled={busy==='upload'}>Начальная позиция</button>}<div className="review-moves">{game?.moves.map(m=>{const r=review?.moves.find(r=>r.ply===m.ply);return <button key={m.ply} aria-pressed={ply===m.ply} disabled={busy==='upload'} className={`review-move ${ply===m.ply?'active':''}`} onClick={()=>select(m.ply)}><span>{m.move_number}{m.color==='white'?'.':'…'} {m.san}</span>{r&&<span className={`classification ${r.classification}`}>{classifications[r.classification]}</span>}</button>})}</div>{!game&&<p className="history-empty">Загрузите PGN, чтобы увидеть ходы.</p>}</section></aside></div>
   </div>
 }

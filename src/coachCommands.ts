@@ -5,7 +5,7 @@ type Action =
   | { kind: 'navigate'; ply: number }
   | { kind: 'answer'; text: string }
   | { kind: 'explain' | 'best' }
-  | { kind: 'variation'; pgn: string; san: string }
+  | { kind: 'variation'; pgn: string; san: string; fen: string }
 
 const numbers = ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь']
 const files: Record<string, string> = { а: 'a', б: 'b', бэ: 'b', ц: 'c', цэ: 'c', д: 'd', дэ: 'd', е: 'e', э: 'e', ф: 'f', эф: 'f', ж: 'g', жэ: 'g', гэ: 'g', аш: 'h' }
@@ -90,5 +90,5 @@ export function coachAction(input: string, game: Game, ply: number, review: Revi
     [move.san.replace(/[+#]$/, '').toLowerCase(), move.lan].includes(candidate))
   if (matches.length !== 1) return answer('Не удалось определить легальный ход. Введите его в нотации SAN (Nf3) или координатами (g1f3).')
   const move = board.move(matches[0].san)
-  return { kind: 'variation', pgn: board.pgn(), san: move.san }
+  return { kind: 'variation', pgn: board.pgn(), san: move.san, fen: before }
 }

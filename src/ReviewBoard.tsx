@@ -7,7 +7,23 @@ import './review-board.css'
 const glyphs: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
 const names: Record<string, string> = { k: 'король', q: 'ферзь', r: 'ладья', b: 'слон', n: 'конь', p: 'пешка' }
 
+export type ReviewVariation = { fen: string; moves: string[]; label: string }
+type Preview = { line: string; index: number; fen: string; uci: string; san: string }
+
+function replay(line: ReviewVariation): Preview[] {
+  const board = new Chess(line.fen)
+  const steps: Preview[] = []
+  for (const san of line.moves) {
+    try {
+      const move = board.move(san)
+      steps.push({ line: line.label, index: steps.length, fen: board.fen(), uci: move.from + move.to, san: move.san })
+    } catch { break }
+  }
+  return steps
+}
+
 interface Props {
+  hypothetical: ReviewVariation | null
   game: Game | null
   move?: GameMove
   ply: number
@@ -18,35 +34,46 @@ interface Props {
   onSelect: (ply: number) => void
 }
 
-export function ReviewBoard({ game, move, ply, explanation, disabled, flipped, onFlip, onSelect }: Props) {
+export function ReviewBoard({ game, move, ply, explanation, hypothetical, disabled, flipped, onFlip, onSelect }: Props) {
   const [before, setBefore] = useState(false)
-  const [preview, setPreview] = useState<{ fen: string; label: string; uci: string } | null>(null)
-  const [position, setPosition] = useState(move)
-  if (position !== move) {
-    setPosition(move)
-    setBefore(false)
-    setPreview(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [context, setContext] = useState({ move, explanation, hypothetical })
+  if (context.move !== move || context.explanation !== explanation || context.hypothetical !== hypothetical) {
+    setContext({ move, explanation, hypothetical })
+    if (context.move !== move) setBefore(false)
+    setPreview(hypothetical && context.hypothetical !== hypothetical ? replay(hypothetical)[0] ?? null : null)
   }
+  const facts = explanation?.facts
+  const lines: ReviewVariation[] = []
+  if (facts && move) {
+    facts.best_lines.forEach((line, index) => lines.push({
+      fen: move.fen_before, moves: line.moves_san, label: `Вариант ${index + 1} · ${formatEvaluation(line.eval)}`
+    }))
+    if (facts.reply_line) lines.push({
+      fen: move.fen_after, moves: facts.reply_line.moves_san, label: 'Ответ на сыгранный ход'
+    })
+  }
+  if (hypothetical) lines.push(hypothetical)
   const board = new Chess(preview?.fen ?? (before ? move?.fen_before : move?.fen_after) ?? game?.start_fen)
   const files = flipped ? 'hgfedcba' : 'abcdefgh'
   const ranks = flipped ? '12345678' : '87654321'
   const uci = preview?.uci ?? (before ? '' : move?.uci)
   const moveLabel = move && `${move.move_number}${move.color === 'white' ? '.' : '…'} ${move.san}`
-  const label = preview?.label ?? (move ? `${before ? 'До' : 'После'} хода ${moveLabel}` : 'Начальная позиция')
+  const label = preview ? `${preview.line} · ${preview.san}` : (move ? `${before ? 'До' : 'После'} хода ${moveLabel}` : 'Начальная позиция')
 
   function side(value: boolean) {
     setBefore(value)
     setPreview(null)
   }
 
-  return <section className="board-panel" aria-label="Просмотр позиции">
+  return <section id="review-board" className="board-panel" aria-label="Просмотр позиции">
     <div className="player"><b aria-hidden="true">♚</b><div>
       {game ? `${game.headers.White || 'Белые'} — ${game.headers.Black || 'Чёрные'}` : 'Ваша партия'}
       <small role="status">{label}</small>
     </div></div>
-    {move && <div className="board-switch" aria-label="Позиция хода">
-      <button aria-pressed={before && !preview} onClick={() => side(true)}>До хода</button>
-      <button aria-pressed={!before && !preview} onClick={() => side(false)}>После хода</button>
+    {(move || preview) && <div className="board-switch" aria-label="Позиция хода">
+      {move && <button aria-pressed={before && !preview} onClick={() => side(true)}>До хода</button>}
+      <button aria-pressed={!before && !preview} onClick={() => side(false)}>{move ? 'После хода' : 'Начальная позиция'}</button>
     </div>}
     <div className="board" role="group" aria-label={label} tabIndex={game ? 0 : -1}
       onKeyDown={e => {
@@ -72,19 +99,15 @@ export function ReviewBoard({ game, move, ply, explanation, disabled, flipped, o
       <button disabled={disabled || !game || ply === game.moves.length} onClick={() => onSelect(ply + 1)}>Вперёд<ChevronRight size={17}/></button>
     </div>
     {game && <p className="hint">На доске используйте ← и → для перехода между ходами.</p>}
-    {explanation && move && <div className="line-preview">
-      {explanation.facts.best_lines.map((line, index) => {
-        const variation = new Chess(move.fen_before)
-        const steps = []
-        for (const san of line.moves_san) {
-          try {
-            const played = variation.move(san)
-            steps.push({ fen: variation.fen(), label: `Вариант ${index + 1} · ${played.san}`, uci: played.from + played.to, san: played.san })
-          } catch { break }
-        }
+    {!!lines.length && <div className="line-preview">
+      {lines.map(line => {
+        const steps = replay(line)
         if (!steps.length) return null
-        return <div key={index}><strong>Вариант {index + 1} · {formatEvaluation(line.eval)}</strong>
-          <div>{steps.map((step, n) => <button className="secondary" key={n} onClick={() => setPreview(step)} aria-pressed={preview?.fen === step.fen}>{step.san}</button>)}</div>
+        return <div key={line.label}><strong>{line.label}</strong>
+          <div>{steps.map(step => <button type="button" className="secondary" key={step.index}
+            onClick={() => setPreview(step)} aria-pressed={preview?.line === step.line && preview.index === step.index}>
+            {step.san}
+          </button>)}</div>
         </div>
       })}
     </div>}
