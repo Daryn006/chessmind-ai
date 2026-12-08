@@ -1,0 +1,7 @@
+.board-switch { display: flex; gap: 4px; margin: 8px 0; }
+.board-switch button { background: transparent; border: 1px solid #cbd6bd; border-radius: 6px; padding: 7px 13px; color: #344e35; }
+.board-switch [aria-pressed=true], .line-preview [aria-pressed=true] { background: #354e32; color: white; }
+.board[tabindex]:focus-visible { outline: 3px solid #a88124; outline-offset: 2px; }
+.line-preview strong { font-size: .8rem; color: #354e32; }
+.line-preview > div { margin: 12px 0; }
+.line-preview > div > div { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
