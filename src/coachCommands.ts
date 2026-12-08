@@ -92,5 +92,3 @@ export function coachAction(input: string, game: Game, ply: number, review: Revi
   const move = board.move(matches[0].san)
   return { kind: 'variation', pgn: board.pgn(), san: move.san }
 }
-
-

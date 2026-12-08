@@ -126,5 +126,3 @@ export function VoiceCoach({ game, ply, review, explanation, onSelect, disabled 
     {answer && <div className="result"><p aria-live="polite">{answer}</p><Narration key={answer} text={answer}/></div>}
   </section>
 }
-
-
