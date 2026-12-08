@@ -1,0 +1,16 @@
+.evaluation-timeline { margin-top: 18px; padding: 16px; border: 1px solid #d7e0cc; border-radius: 9px; background: #fafbf6; }
+.evaluation-timeline h3 { margin: 0; font-size: .92rem; color: #304632; }
+.evaluation-timeline p { font-size: .75rem; line-height: 1.5; color: #4f624b; }
+.evaluation-track { display: flex; gap: 3px; overflow-x: auto; padding: 4px; }
+.evaluation-step { flex: 1 0 38px; min-width: 0; position: relative; padding: 2px 3px 7px; border: 1px solid transparent; border-radius: 4px; background: #edf1e7; color: #344b36; }
+.evaluation-step:hover, .evaluation-step[aria-pressed=true] { border-color: #778f69; background: #e1e9d8; }
+.evaluation-step:focus-visible { outline-offset: -2px; }
+.evaluation-bars { display: grid; grid-template-rows: 1fr 1fr; height: 62px; }
+.evaluation-bars > span { position: relative; }
+.evaluation-positive { border-bottom: 1px solid #728267; }
+.evaluation-bars > span > span { position: absolute; inset: auto 0 0; background: #4e774a; }
+.evaluation-bars .evaluation-negative > span { inset: 0 0 auto; background: #854734; }
+.evaluation-label { font-size: .69rem; display: block; margin: 4px 0 0; }
+.evaluation-critical { position: absolute; inset: auto 0 0; font-size: .4rem; color: #854734; }
+.evaluation-selected { margin-bottom: 0; font-weight: 650; }
+.review-position { min-width: 0; width: 100%; max-width: 720px; margin-inline: auto; }
