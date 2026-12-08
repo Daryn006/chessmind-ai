@@ -1,0 +1,40 @@
+.import-game .pgn-drop {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px dashed #9caf89;
+  border-radius: 7px;
+  background: #fafbf6;
+  color: #475b3b;
+  font: inherit;
+  font-size: 12px;
+}
+
+.import-game .pgn-drop:hover,
+.import-game .pgn-drop-active {
+  background: #edf3e5;
+  border-color: #617c4d;
+}
+
+.import-game .pgn-drop:focus-visible {
+  outline: 2px solid #617c4d;
+  outline-offset: 2px;
+}
+
+.import-file-status {
+  color: #526346;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.import-file-status:not(:empty) {
+  margin-top: 8px;
+}
+
+.import-game .pgn-actions {
+  flex-wrap: wrap;
+}

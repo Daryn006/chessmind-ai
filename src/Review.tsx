@@ -1,7 +1,8 @@
+import { ImportGame } from './ImportGame'
 import { PositionCheck } from './PositionCheck'
 import { ReviewBoard } from './ReviewBoard'
 import { Narration } from './Narration'
-import { demoGame, demoNotes, demoPgn } from './demo'
+import { demoGame, demoNotes } from './demo'
 import { useEffect, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { LoaderCircle, Sparkles } from 'lucide-react'
@@ -67,7 +68,10 @@ export default function GameReview({ visible }: { visible: boolean }) {
   const current = game?.moves.find(m => m.ply === ply)
   const move = review?.moves.find(m => m.ply === ply)
   return <div className="review-layout">
-    <section className="pgn-card"><div className="section-title"><h3>Загрузить партию</h3><span role="status">{health}</span></div><label htmlFor="pgn">Вставьте PGN из экспорта вашей партии</label><textarea id="pgn" value={pgn} onChange={e => setPgn(e.target.value)} placeholder={'1. e4 e5 2. Nf3 Nc6…'} rows={4}/><div className="pgn-actions"><button className="secondary" disabled={!!busy} onClick={() => setPgn(demoPgn)}>Вставить пример</button><button className="secondary" disabled={!!busy} onClick={() => { setGame(demoGame); setReview(null); setExplanation(null); setPly(3); setError('') }}>Открыть демо без сервера</button><button className="analyze" disabled={!!busy || !pgn.trim()} onClick={upload}>{busy === 'upload' && <LoaderCircle className="spin" size={16}/>}Загрузить PGN</button></div><p className="hint">Партия хранится до перезапуска бэкенда. После перезапуска загрузите PGN снова.</p></section>
+    <ImportGame pgn={pgn} onPgnChange={setPgn} onUpload={upload} busy={busy} health={health}
+      onDemo={() => {
+        setGame(demoGame); setReview(null); setExplanation(null); setPly(3); setError('')
+      }}/>
     {error && <p className="review-error" role="alert">{error}</p>}
     <div className="workspace"><ReviewBoard game={game} move={current} ply={ply} explanation={explanation} disabled={busy === 'upload'} flipped={flipped} onFlip={() => setFlipped(!flipped)} onSelect={select}/><aside className="right-panel"><section className="analysis-card"><div className="card-top"><span><Sparkles size={21}/></span><small>РАЗБОР ПАРТИИ</small></div><h2>Найдите важный момент.</h2><p className="description">Stockfish оценит ходы, а тренер объяснит выбранный ход.</p>{!demo && <button className="analyze review-analyze" disabled={!game?.moves.length || !!busy} onClick={analyze}>{busy==='analyze' && <LoaderCircle className="spin" size={18}/>} {busy==='analyze'?'Анализируем партию…':'Анализировать партию'}</button>}
       {busy==='analyze'&&<p className="hint" role="status">Обычно 5–10 секунд; длинная партия потребует больше времени.</p>}
