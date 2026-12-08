@@ -1,0 +1,5 @@
+.voice-coach form { display: grid; gap: .65rem; margin: 1rem 0; }
+.voice-coach input { min-width: 0; width: 100%; box-sizing: border-box; padding: .7rem .85rem; border: 1px solid #82958d; border-radius: .5rem; background: white; color: #173329; font: inherit; }
+.voice-coach summary { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.voice-coach input:focus-visible, .voice-coach summary:focus-visible { outline: 3px solid #497a67; outline-offset: 2px; }
+.voice-coach .result { overflow-wrap: anywhere; }
