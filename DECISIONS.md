@@ -99,3 +99,11 @@ The free practice board keeps local educational hints (`src/analysis.ts`) that d
 The UI labels them as demonstrations so they are not mistaken for Stockfish analysis. The same applies
 to the offline review demo added in PR #1 (`src/demo.ts`): it is opened by a separate
 "demo without server" button and labelled «ДЕМОНСТРАЦИОННЫЙ РАЗБОР».
+
+## Frontend follow-up after v1.0
+
+Use browser speech recognition as input for a defined set of review commands, with the
+transcript editable before submission. The command handler can answer board facts using
+chess.js. For a hypothetical move, it sends a one-move PGN with the original position as
+its starting FEN and requests an explanation from the existing API. This keeps chess
+legality testable and avoids requiring a new backend endpoint for that workflow.

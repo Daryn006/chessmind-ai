@@ -55,3 +55,11 @@ More detail: [ARCHITECTURE.md](ARCHITECTURE.md) (Nov 15 snapshot).
 | Dec 1–6 | Final docs, rehearsal, `v1.0` | Docs partly done; `v1.0` tagged Dec 7 |
 
 Scope boundaries: no database, authentication, deployment, queues or streaming.
+
+## Frontend follow-up after v1.0
+
+- [x] PGN file picker and drop area
+- [x] Before/after board, keyboard navigation, and replay of engine lines
+- [x] Voice dictation and typed commands for supported review questions
+- [x] Alternative legal move analysis through the existing upload and explain endpoints
+- [x] Board-based checks for a player's concrete position assumptions
