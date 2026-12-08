@@ -111,6 +111,11 @@ example checks a legal alternative from before the selected move using the exist
 Stockfish-backed review API. **Проверить свою оценку позиции** checks a square for
 attacks, defenses, or occupancy using the position before the move.
 
+After analysis, click a bar in **Оценка партии** to jump to that move. When the coach returns
+a reply, click its moves under the board. A hypothetical answer has a **Показать вариант на доске**
+button. Return to the recorded position with **После хода**. If the backend restarts during
+review, **Восстановить партию** resubmits the original PGN and keeps the selected move.
+
 Run the frontend build and command checks from the repository root:
 
 ```powershell
@@ -118,6 +123,17 @@ npm.cmd ci
 npm.cmd run build
 node --experimental-strip-types scripts/test-coach-commands.mjs
 ```
+
+With the frontend and the Stockfish-backed API running, set the browser executable and run
+the browser regression check. Set `FRONTEND_URL` if Vite is listening on a different port.
+
+```powershell
+$env:CHROME_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+node scripts/check-browser.mjs
+```
+
+The browser check uses the real engine. It simulates a stale game ID and stubs the browser's
+speech APIs to verify the controls and state transitions.
 
 ## Documentation
 
