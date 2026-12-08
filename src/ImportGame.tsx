@@ -10,9 +10,10 @@ interface ImportGameProps {
   onDemo: () => void
   busy: 'upload' | 'analyze' | 'explain' | null
   health: string
+  onCheckHealth: () => void
 }
 
-export function ImportGame({ pgn, onPgnChange, onUpload, onDemo, busy, health }: ImportGameProps) {
+export function ImportGame({ pgn, onPgnChange, onUpload, onDemo, busy, health, onCheckHealth }: ImportGameProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const readVersion = useRef(0)
   const [reading, setReading] = useState(false)
@@ -58,7 +59,11 @@ export function ImportGame({ pgn, onPgnChange, onUpload, onDemo, busy, health }:
   }
 
   return <section className="pgn-card import-game" aria-labelledby="import-title">
-    <div className="section-title"><h3 id="import-title">Загрузить партию</h3><span role="status">{health}</span></div>
+    <div className="section-title"><h3 id="import-title">Загрузить партию</h3></div>
+    <div className="import-connection">
+      <span role="status">{health}</span>
+      <button type="button" className="secondary" onClick={onCheckHealth}>Проверить соединение</button>
+    </div>
     <button
       type="button"
       className={'pgn-drop' + (dragging ? ' pgn-drop-active' : '')}

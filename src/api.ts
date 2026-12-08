@@ -10,9 +10,9 @@ export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) { super(message); this.status = status }
 }
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let response: Response
-  try { response = await fetch(`/api${path}`, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) }
+  try { response = await fetch(`/api${path}`, body === undefined ? { signal } : { signal, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) }
   catch { throw new ApiError(0, 'Нет соединения с сервером. Проверьте, запущен ли бэкенд на localhost:8000.') }
   const data = await response.json().catch(() => null)
   if (!response.ok) {
@@ -23,7 +23,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return data as T
 }
 export const api = {
-  health: () => request<{ status: string; engine: boolean; llm_configured: boolean }>('/health'),
+  health: () => request<{ status: string; engine: boolean; llm_configured: boolean }>('/health', undefined, AbortSignal.timeout(4000)),
   upload: (pgn: string) => request<Game>('/games', { pgn }),
   analyze: (id: string) => request<Review>(`/games/${encodeURIComponent(id)}/analyze`, { time_limit: 0.1 }),
   explain: (id: string, ply: number) => request<Explanation>('/explain', { game_id: id, ply }),

@@ -38,3 +38,4 @@
 .import-game .pgn-actions {
   flex-wrap: wrap;
 }
+.import-connection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0; color: #465c46; font-size: .75rem; }
