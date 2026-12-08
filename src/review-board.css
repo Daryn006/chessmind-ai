@@ -5,3 +5,9 @@
 .line-preview strong { font-size: .8rem; color: #354e32; }
 .line-preview > div { margin: 12px 0; }
 .line-preview > div > div { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.position-check summary { cursor: pointer; font-weight: 650; font-size: .88rem; }
+.position-check p, .position-check label { font-size: .8rem; line-height: 1.55; color: #45553d; }
+.position-check form { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.position-check label { display: grid; gap: 5px; }
+.position-check select { max-width: 100%; background: white; padding: 7px; border: 1px solid #bcc8b3; border-radius: 5px; }
+.position-check p:empty { margin: 0; }
