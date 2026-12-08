@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Chess, type Square } from 'chess.js'
-import { ArrowDownUp, ArrowLeft, ArrowUpRight, BrainCircuit, Check, ChevronRight, Copy, Flag, Lightbulb, LoaderCircle, RotateCcw, Sparkles, Trophy } from 'lucide-react'
+import { ArrowDownUp, ArrowLeft, ArrowUpRight, BrainCircuit, Check, Copy, Flag, Lightbulb, LoaderCircle, RotateCcw, Sparkles } from 'lucide-react'
 import { analyzePosition, type Analysis } from './analysis'
 import './style.css'
 import GameReview from './Review'
@@ -31,13 +31,15 @@ function App(){
   async function copy(){try{await navigator.clipboard.writeText(game.fen());setCopied(true)}catch{setError('Не удалось скопировать FEN. Выделите его в поле под доской.')}}
   const status=game.isCheckmate()?'Мат':game.isDraw()?'Ничья':game.isCheck()?'Шах':'Партия идёт'
   return <div className="app"><aside className="sidebar">
-    <a className="brand" href="./"><BrainCircuit size={27}/>chessmind<span>AI</span></a>
-    <div className="nav-label">ВАШЕ ПРОСТРАНСТВО</div><div className="nav-active"><Sparkles size={18}/>Анализ позиции<ChevronRight size={16}/></div>
-    <div className="sidebar-note"><div>♞</div><h3>Каждый ход —<br/>новая идея.</h3><p>Исследуйте позиции и учитесь видеть больше за шахматной доской.</p></div>
-    <div className="profile"><b>И</b><div>Исследователь<small>Учебное пространство</small></div><i/></div>
-  </aside><main><header><span>Тренировка <ChevronRight size={13}/> {mode==='review'?'Разбор партии':'Свободная доска'}</span><span className="badge">{mode==='review'?'Stockfish + тренер':'Демо-подсказки'}</span></header>
-    <section className="heading"><div><div className="eyebrow">СМОТРИТЕ ГЛУБЖЕ. ИГРАЙТЕ СИЛЬНЕЕ.</div><h1>За каждым ходом — <em>идея.</em></h1><p>Исследуйте доску и находите свой следующий шаг.</p></div><span className="chapter">01 / АНАЛИЗ</span></section>
-    <div className="mode-tabs" aria-label="Режим работы"><button className={mode==='review'?'active':''} aria-pressed={mode==='review'} onClick={()=>setMode('review')}>Разбор PGN</button><button className={mode==='practice'?'active':''} aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}>Свободная доска</button></div>
+    <a className="brand" href="./" aria-label="ChessMind AI"><BrainCircuit size={27}/>chessmind<span>AI</span></a>
+    <nav className="side-nav" aria-label="Разделы">
+      <button aria-pressed={mode === 'review'} onClick={() => setMode('review')}><Sparkles size={18}/>Разбор PGN</button>
+      <button aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}><Flag size={18}/>Свободная доска</button>
+    </nav>
+  </aside><main>
+    <section className="heading"><div><h1>{mode === 'review' ? 'Разбор партии' : 'Свободная доска'}</h1>
+      <p>{mode === 'review' ? 'Загрузите свою партию или откройте демо, чтобы разобрать ходы с тренером.' : 'Выберите фигуру и поле, чтобы разыграть позицию.'}</p>
+    </div></section>
     <div hidden={mode!=='review'}><GameReview visible={mode==='review'}/></div>
     <div className="workspace" hidden={mode!=='practice'}><section className="board-panel" aria-label="Шахматная доска">
       <div className="player"><b>♚</b><div>{flipped?'Белые фигуры':'Чёрные фигуры'}<small>Игра на одной доске</small></div><span>{status}</span></div>
@@ -46,11 +48,11 @@ function App(){
       <div className="player bottom"><b className="white-icon">♚</b><div>{flipped?'Чёрные фигуры':'Белые фигуры'}<small>{game.isGameOver()?'Партия завершена':`Ход ${game.turn()==='w'?'белых':'чёрных'}`}</small></div><i/></div>
       <div className="tools"><button disabled={!history.length} onClick={()=>update(replay(history.slice(0,-1)))}><ArrowLeft size={16}/>Отменить</button><button onClick={()=>setFlipped(!flipped)}><ArrowDownUp size={16}/>Перевернуть</button><button onClick={()=>update(new Chess())}><RotateCcw size={16}/>Новая партия</button></div>
       <p className="hint">Выберите фигуру, затем поле для хода. Превращение пешки — в ферзя.</p><div className="fen"><span>FEN</span><input aria-label="Текущая позиция FEN" readOnly value={game.fen()}/><button aria-label="Скопировать FEN" onClick={copy}>{copied?<Check size={15}/>:<Copy size={15}/>}</button></div>
-    </section><aside className="right-panel"><section className="analysis-card"><div className="card-top"><span><Sparkles size={21}/></span><small>ВАШ ШАХМАТНЫЙ ПОМОЩНИК</small></div><h2>Поймите позицию.</h2><p className="description">Не просто следующий ход, а мысль, которая за ним стоит.</p>
-      <div className="analysis-content" aria-live="polite" aria-busy={loading}>{loading?<div className="empty"><LoaderCircle className="spin" size={32}/><h3>Рассматриваем позицию…</h3><p>Готовим учебные подсказки.</p></div>:analysis?<div className="result"><div className="result-label"><Lightbulb size={15}/>НА ЧТО ОБРАТИТЬ ВНИМАНИЕ</div><h3>{analysis.title}</h3><p>{analysis.explanation}</p><ul>{analysis.tips.map(tip=><li key={tip}>{tip}</li>)}</ul></div>:<div className="empty"><div className="orbit"><BrainCircuit size={32}/></div><h3>У каждой позиции есть история</h3><p>Сделайте ход или исследуйте начальную позицию с помощью подсказок.</p></div>}</div>
+    </section><aside className="right-panel"><section className="analysis-card"><div className="card-top"><span><Sparkles size={21}/></span><small>ВАШ ШАХМАТНЫЙ ПОМОЩНИК</small></div><h2>Поймите позицию.</h2><p className="description">Учебные подсказки для текущей позиции.</p>
+      <div className="analysis-content" aria-live="polite" aria-busy={loading}>{loading?<div className="empty"><LoaderCircle className="spin" size={32}/><h3>Рассматриваем позицию…</h3><p>Готовим учебные подсказки.</p></div>:analysis?<div className="result"><div className="result-label"><Lightbulb size={15}/>НА ЧТО ОБРАТИТЬ ВНИМАНИЕ</div><h3>{analysis.title}</h3><p>{analysis.explanation}</p><ul>{analysis.tips.map(tip=><li key={tip}>{tip}</li>)}</ul></div>:<div className="empty"><div className="orbit"><BrainCircuit size={32}/></div><h3>Подсказка по позиции</h3><p>Сделайте ход или исследуйте начальную позицию с помощью подсказок.</p></div>}</div>
       {error&&<p className="error" role="alert">{error}</p>}<button className="analyze" disabled={loading} onClick={analyze}>{loading?<LoaderCircle className="spin" size={18}/>:<Sparkles size={18}/>}<span>{loading?'Анализируем…':'Анализировать позицию'}</span><ArrowUpRight size={18}/></button><p className="demo-note">Демонстрационные подсказки · без подключения к ИИ</p>
-    </section><section className="history-card"><div className="section-title"><h3><Flag size={16}/>История ходов</h3><span>{history.length} полуходов</span></div><div className="move-head"><span>№</span><span>Белые</span><span>Чёрные</span></div><div className="move-list">{history.length?Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><span>{i+1}.</span><span>{history[i*2]}</span><span>{history[i*2+1]||'—'}</span></div>):<p className="history-empty">Первый ход — начало истории.<br/><span>Сыграйте его на доске.</span></p>}</div></section><div className="tip"><Trophy size={22}/><p><strong>Маленький шаг к сильной игре</strong>Перед каждым ходом спросите себя: что угрожает соперник?</p></div></aside></div>
-    <footer><span>CHESSMIND AI</span><span>Практика превращается в понимание.</span></footer>
+    </section><section className="history-card"><div className="section-title"><h3><Flag size={16}/>История ходов</h3><span>{history.length} полуходов</span></div><div className="move-head"><span>№</span><span>Белые</span><span>Чёрные</span></div><div className="move-list">{history.length?Array.from({length:Math.ceil(history.length/2)},(_,i)=><div className="move-row" key={i}><span>{i+1}.</span><span>{history[i*2]}</span><span>{history[i*2+1]||'—'}</span></div>):<p className="history-empty">Первый ход — начало истории.<br/><span>Сыграйте его на доске.</span></p>}</div></section></aside></div>
+    <footer><span>CHESSMIND AI</span></footer>
   </main></div>
 }
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>)
